@@ -113,11 +113,15 @@ const stageCP23 = (id: number, f: number, cam: CamInfo): Stage => {
     // S1 hook: Dedi (sprite) di jalan menatap slip gaji, worried -> surprised (ambang 84 f = 3,5 dtk @24fps)
     out.places.push(dediPlace(cam, 0, D0, 66, f < 84 ? "worried" : "surprised"));
     blob(out, 0, D0, 66);
-    out.fx.push({ key: "slip", cw: 320, ch: 440, draw: paperDraw(false), x: 0.28, y: D0 + 1.02, z: 65.25, w: 0.42, h: 0.58, rot: -0.12 });
+    // v2.2: slip dikecilkan + didekatkan ke Dedi (v2: w 0.42 h 0.58 z 65.25 menutupi seluruh rompi
+    // + tangan Dedi — kertas raksasa di depan dada). Sekarang rompi "DEDI" + tangan terlihat di sisi kertas.
+    out.fx.push({ key: "slip", cw: 320, ch: 440, draw: paperDraw(false), x: 0.28, y: D0 + 1.02, z: 65.6, w: 0.32, h: 0.44, rot: -0.12 });
   } else if (id === 2) {
     // S2 konflik: meja kasir, Dedi (sprite) worried di belakang counter, Bu Ratna stern di depan
-    out.places.push(dediPlace(cam, -0.9, D0, 77.6, "worried"));
-    blob(out, -0.9, D0, 77.6);
+    // v2.2: Dedi x -0.9 -> -1.9 — di -0.9 dia tepat di belakang Ratna dari kamera S2 (x 4.7),
+    // tertutup penuh + hanya kepala di atas counter; di -1.9 dia di ujung kiri counter, terlihat penuh.
+    out.places.push(dediPlace(cam, -1.9, D0, 77.6, "worried"));
+    blob(out, -1.9, D0, 77.6);
     out.places.push(person(cam, { i: 2, o: RATNA, okey: "ratna" }, 1.3, D0, 74.6, front3,
       { mode: "stand", expr: "stern", blink: blinkAt(f + 30) }, {}));
     blob(out, 1.3, D0, 74.6);

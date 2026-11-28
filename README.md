@@ -41,7 +41,14 @@ tanpa gambar ulang); Bu Ratna tetap karakter prosedural Pen. Detail adapter:
 
 Render 3D v1 butuh **71 mnt 41 dtk** di runner gratis (software GL, tanpa
 GPU). v2 (24fps + shadow 2048 + MSAA 2 + bloom 4 level + skip pose jembatan
-+ `--concurrency=4`) menargetkan **di bawah ~45 menit** untuk 504 frame.
++ `--concurrency=2`) **TERUKUR 38 mnt 41 dtk** (job ~39 mnt) untuk 504 frame
+— run GHA 46133267877, 28 Nov 2026. Video: `out-v2.mp4`, 1080×1920, 24fps,
+504 frame, 21,000 dtk, md5 `29121e3c4169af3cb69f582b7e6e6289`.
+
+> ⚠️ `--concurrency=4` DILARANG: 4 page SwiftShader bersamaan membuat page
+> timeout 33 dtk (`waiting for the page to render the React component at
+> frame 5/88 failed`) — 2 dari 4 partial render gagal. `--concurrency=2`
+> stabil. Jangan naikkan tanpa tes partial dulu.
 
 1. Buka tab **Actions** → workflow **Render** → **Run workflow**.
 2. Isi composition id `CP23Preview` (timeout workflow 120 menit).
@@ -53,16 +60,28 @@ Atau dari laptop (lihat bawah) dengan script:
 npm run render:cp23
 ```
 
-### Verifikasi dulu dengan stills (sebelum render penuh)
+### Verifikasi dulu dengan partial render (sebelum render penuh)
 
-Workflow **Stills** me-render JPEG per frame yang diminta (default
-`0,84,168,252,336,420,503` — awal/pertengahan tiap shot @24fps):
+> ⚠️ Workflow **Stills TIDAK BERGUNA untuk komposisi 3D WebGL**: setiap still
+> adalah frame pertama di page baru, dan frame pertama per page selalu
+> tertangkap blank (canvas belum di-present oleh compositor) — WarmUp,
+> post-off, `preserveDrawingBuffer`, dan tunggu rAF semuanya sudah dicoba dan
+> gagal (5 run stills, semua blank byte-identik; kontrol Sample10s 2D render
+> sempurna). Stills hanya bisa dipakai untuk komposisi 2D/DOM. **Untuk 3D,
+> verifikasi via partial render** — jalur video yang terbukti jalan.
 
-1. Tab **Actions** → workflow **Stills** → **Run workflow**.
-2. Isi `frames` (daftar frame, 0-based) dan `composition` (`CP23Preview`).
-3. Download dari **Artifacts → stills** dan cek framing tiap shot.
-4. Opsional `props` (JSON) untuk A/B efek post, misal
-   `{"post":{"bloom":false}}`.
+Workflow **Render** punya input opsional `frames` (mis. `"0-12"`, `"168-180"`)
+yang me-render hanya rentang itu (13 frame ≈ 4 menit). Cara verifikasi
+staging/sprite sebelum render penuh:
+
+1. Tab **Actions** → workflow **Render** → **Run workflow**.
+2. Isi `composition` (`CP23Preview`) + `frames` (rentang awal tiap shot,
+   mis. `0-12`, `84-96`, `168-180`, `336-348` — satu dispatch per rentang).
+3. Download dari **Artifacts → video**, ekstrak frame ke-6 dst (frame
+   0–1 di tiap rentang blank — frame pertama per page; itu normal, 0,08 dtk)
+   dan cek framing tiap shot. Frame 2+ sudah berisi scene.
+4. Kalau staging perlu diubah, edit `world.ts`/`story.ts`, push, ulang
+   partial render — jangan bakar render penuh untuk cek framing.
 
 ### Laptop (paling cepat, bila ada GPU)
 
@@ -93,7 +112,8 @@ Pola copy template `src/videos/cp23/` → `src/videos/epNN/` (lihat
 3. Edit `world.ts` → fungsi `stageCP23`: staging karakter + prop per shot.
 4. Edit `EpNNShort.tsx`: teks overlay per shot.
 5. Daftarkan komposisi baru di `src/Root.tsx`.
-6. Verifikasi via workflow **Stills** dulu, baru **Render** penuh.
+6. Verifikasi via **partial render** dulu (lihat atas — stills tidak
+   berguna untuk 3D), baru **Render** penuh.
 
 ## Tidak ada secret
 

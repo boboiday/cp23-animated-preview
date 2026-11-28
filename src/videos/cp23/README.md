@@ -69,9 +69,14 @@ Avenir), BUKAN karakter prosedural Pen. Adapter: `dediSprite.ts`.
 Diagnosis via stills v1: **semua** still fresh-page blank (canvas 3D kosong,
 teks DOM render) — bukan soal kamera S1, melainkan frame pertama di page baru
 tertangkap sebelum canvas sempat di-present (video v1 frame 0 blank, frame 1+
-normal). Perbaikan: komponen `WarmUp` di `CP23Short.tsx` — advance R3F kedua +
-delayRender handle yang baru diteruskan sesudahnya, jadi Remotion menunggu
-sampai canvas benar-benar tergambar. Sekali saat mount (~1 frame ekstra).
+normal). **Kesimpulan akhir (terbukti di video v2): WarmUp TIDAK
+memperbaiki** — frame 0–1 video final tetap blank (1 frame blank per page
+render; concurrency 2 → 2 frame blank = 0,08 dtk). Penyebabnya di sisi
+capture compositor (`Page.captureScreenshot` menangkap permukaan pre-draw),
+bukan di advance/delayRender. WarmUp dibiarkan di kode (tidak merugikan),
+tapi jangan andalkan untuk memperbaiki frame 0. Konsekuensi praktis:
+**stills 3D selalu blank** — verifikasi staging/sprite pakai partial render
+(input `frames` di `render.yml`), bukan `remotion still`.
 
 ## Konversi frame 30fps → 24fps (catatan v2, 2026-11-28)
 
@@ -88,13 +93,20 @@ Durasi detik per shot tetap — yang berubah hanya angka frame (×0,8):
 ## Optimasi render v2 (2026-11-28)
 
 Baseline v1: 71 mnt 41 dtk (630 frame @30fps, ~6,8 dtk/frame) di runner gratis.
-Target v2: < ~45 menit untuk 504 frame. Yang dipakai:
+**Hasil v2 (terukur, run GHA 46133267877, 28 Nov 2026): 38 mnt 41 dtk**
+render (job ~39 mnt) untuk 504 frame — 46% lebih cepat, target <45 mnt
+tercapai. Yang dipakai:
 
 - 24fps (504 frame, hemat ~20%).
 - Shadow map 4096→2048 (`world.ts`).
 - `EffectComposer` multisampling 4→2, bloom levels 6→4, `LensBlur` maxCoC 24→16
-  (`CP23Short.tsx`) — ketiganya dicek via stills v2: tampilan tidak rusak.
+  (`CP23Short.tsx`) — ketiganya dicek via partial render: tampilan tidak rusak
+  (DOF masih terbaca, bandingkan contact sheet v1 vs v2).
 - `poseBridge()` dilewati untuk shot CP 1–3 (`world.ts` `World.update()`).
-- `render.yml`: `--concurrency=4` (runner 4 vCPU).
+- `render.yml` + `package.json`: `--concurrency=2`. **Jangan 4** — 4 page
+  SwiftShader bersamaan membuat page timeout 33 dtk (frame 5/88) dan 2 dari
+  4 partial render gagal; 2 stabil. Efek tiap optimasi tidak diukur
+  terpisah — angka di atas adalah hasil gabungan (frame efektif ~4,6 dtk;
+  per page ~9,2 dtk karena 2 page berbagi 4 vCPU).
 
 Yang **tidak** diubah: resolusi 1080×1920, InkPass, grade/tone mapping, palet/gaya.

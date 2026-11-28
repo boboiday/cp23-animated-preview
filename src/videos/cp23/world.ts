@@ -6,12 +6,13 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { staticFile } from "remotion";
 import { Batch, Strand, boxGeo, V, lam, buildTown, flagTex, Kit, Ray, kitClone } from "./build";
 import { beam, bed, rep, ctex, planksHD, beamHD, stoneHD, cobbleHD, grassHD, chainHD, waterNear, waterFar, cloudHD } from "./paint";
-import { Pen, fxSign, SKIN, Outfit, Expr } from "./toon";
+import { Pen, fxSign, Outfit } from "./toon";
 import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, LFB, twoTone, untone } from "./shade";
 import { NOINK } from "./ink";
 import { Pool, Actor, Fx, person, blob, Stage, CamInfo, SIGN_AT, SU_SWING } from "./cast";
 import { FPS, D0, SHOTS, PARK, ANCHOR, SNAP, camAt, bridgeState, deckY, dropW, shapeZ, snapEnd, BridgeState, V3, smooth, FOREGROUND, ShotDef } from "./story";
+import { dediPlace } from "./dediSprite";
 
 // ---------------- assets ----------------
 const KENNEY = ["tree_oak", "tree_default", "tree_detailed", "tree_fat", "tree_cone", "tree-high-round", "tree", "plant_bushLarge", "plant_bushDetailed",
@@ -88,8 +89,8 @@ const sightLines = (): Ray[] => {
 type Mats = Record<string, THREE.Material>;
 
 // ---------------- CP23 cast ----------------
-// Outfit CP23 (tokoh digambar dengan Pen/toon.ts yang sama; BUKAN chibi CP — gaya skill ini).
-const GILANG: Outfit = { jacket: "#2f7fb8", pants: "#2b2f36", boots: "#2b2118", hat: "hair", hair: "#2b2118", skin: SKIN };
+// Gilang = sprite Dedi (billboard, dediSprite.ts) — BUKAN lagi karakter prosedural Pen.
+// Bu Ratna tetap Pen (tidak ada sprite-nya).
 const RATNA: Outfit = { jacket: "#7a2e3a", pants: "#3b3f52", boots: "#2b2118", hat: "hair", hair: "#4a3426", skin: "#f5c9a0", build: "stout" };
 /** kertas slip gaji / salinan pasal: kartu putih dengan garis-garis teks (Pen tidak punya teks) */
 const paperDraw = (red: boolean) => (p: Pen) => {
@@ -102,33 +103,32 @@ const paperDraw = (red: boolean) => (p: Pen) => {
   }
   p.poly([[48, 340], [180, 340], [180, 356], [48, 356]], "#c0353a", 0);
 };
-/** blink berkala sederhana (lidAt di cast.ts tidak diekspor) */
-const blinkAt = (f: number) => (f % 90 < 4 ? 1 : 0);
+/** blink berkala sederhana (lidAt di cast.ts tidak diekspor) — periode 72 frame = 3 dtk @24fps */
+const blinkAt = (f: number) => (f % 72 < 4 ? 1 : 0);
 /** staging CP23: satu fungsi per shot, semua karakter mode "stand" (tidak ada march) */
 const stageCP23 = (id: number, f: number, cam: CamInfo): Stage => {
   const out: Stage = { places: [], fx: [] };
   const front3: { side: boolean; mirror: boolean } = { side: false, mirror: false };
   if (id === 1) {
-    // S1 hook: Gilang di jalan menatap slip gaji, nervous -> shock
-    const expr: Expr = f < 105 ? "nervous" : "shock";
-    out.places.push(person(cam, { i: 1, o: GILANG, okey: "gilang" }, 0, D0, 66, front3,
-      { mode: "stand", expr, blink: blinkAt(f) }, {}));
+    // S1 hook: Dedi (sprite) di jalan menatap slip gaji, worried -> surprised (ambang 84 f = 3,5 dtk @24fps)
+    out.places.push(dediPlace(cam, 0, D0, 66, f < 84 ? "worried" : "surprised"));
     blob(out, 0, D0, 66);
     out.fx.push({ key: "slip", cw: 320, ch: 440, draw: paperDraw(false), x: 0.28, y: D0 + 1.02, z: 65.25, w: 0.42, h: 0.58, rot: -0.12 });
   } else if (id === 2) {
-    // S2 konflik: meja kasir, Gilang nervous di belakang counter, Bu Ratna stern di depan
-    out.places.push(person(cam, { i: 1, o: GILANG, okey: "gilang" }, -0.9, D0, 77.6, front3,
-      { mode: "stand", expr: "nervous", blink: blinkAt(f) }, {}));
+    // S2 konflik: meja kasir, Dedi (sprite) worried di belakang counter, Bu Ratna stern di depan
+    out.places.push(dediPlace(cam, -0.9, D0, 77.6, "worried"));
     blob(out, -0.9, D0, 77.6);
     out.places.push(person(cam, { i: 2, o: RATNA, okey: "ratna" }, 1.3, D0, 74.6, front3,
       { mode: "stand", expr: "stern", blink: blinkAt(f + 30) }, {}));
     blob(out, 1.3, D0, 74.6);
   } else {
-    // S3 pasal: Gilang mengangkat salinan pasal, determined (stern = ekspresi terdekat di FACE)
-    out.places.push(person(cam, { i: 1, o: GILANG, okey: "gilang" }, 0, D0, 66, front3,
-      { mode: "stand", expr: "stern", blink: blinkAt(f) }, {}));
+    // S3 pasal: Dedi (sprite) angry, lengan kanan terangkat memegang salinan pasal dari bawah
+    out.places.push(dediPlace(cam, 0, D0, 66, "angry", { armR: "straight", shoulderR: -50, handR: "palm" }));
     blob(out, 0, D0, 66);
-    out.fx.push({ key: "pasal", cw: 320, ch: 440, draw: paperDraw(true), x: 0.42, y: D0 + 1.45, z: 65.3, w: 0.42, h: 0.58, rot: 0.15 });
+    // v2: kertas pasal PINDAH ke samping wajah (v1: x 0.42 menutupi setengah wajah; kamera S3 menghadap +z,
+    // screen-right = -x dunia) — di samping torso, setinggi dada/tangan kiri, wajah penuh terlihat.
+    // v2.1 (sprite): x -0.62 -> -0.50 supaya telapak kanan Dedi yang terangkat mencapai tepi bawah kertas.
+    out.fx.push({ key: "pasal", cw: 320, ch: 440, draw: paperDraw(true), x: -0.50, y: D0 + 1.02, z: 65.6, w: 0.36, h: 0.50, rot: 0.12 });
   }
   return out;
 };
@@ -186,7 +186,7 @@ export class World {
     this.hemi = new THREE.HemisphereLight("#cfe6ff", "#6c5c8c", 1.1);
     this.sun = new THREE.DirectionalLight("#fff0d6", 2.6);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(4096, 4096);
+    this.sun.shadow.mapSize.set(2048, 2048); // v2: 4096 -> 2048 (hemat ~4x piksel shadow map; stills v2 tak menunjukkan beda)
     this.fill = new THREE.DirectionalLight("#9fb8ff", 0.35);
     R.add(this.hemi, this.sun, this.sun.target, this.fill, this.fill.target);
     this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)) };
@@ -272,7 +272,7 @@ export class World {
     cb.add(boxGeo(V(-1.3, D0 + 1.0, 76.3), V(1.3, D0 + 1.08, 77.4), 2), counterTop);
     cb.add(boxGeo(V(0.35, D0 + 1.08, 76.6), V(0.85, D0 + 1.45, 77.0), 2), tillMat);
     cb.build(R);
-    // papan nama toko di fasad rumah x = 6 (menghadap jalan, -x)
+    // papan nama toko di fasad barat (x -5.9, menghadap jalan, +x)
     const signTex = ctex("miniSign", 1024, 256, (g) => {
       g.fillStyle = "#1d4e89"; g.fillRect(0, 0, 1024, 256);
       g.fillStyle = "#ffffff"; g.font = "bold 110px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
@@ -280,7 +280,9 @@ export class World {
     });
     const signBoard = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1),
       new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }));
-    signBoard.position.set(5.9, D0 + 4.6, 76); signBoard.rotation.y = -Math.PI / 2;
+    // v2: papan nama toko PINDAH ke fasad barat (x -5.9, menghadap jalan, +x) — v1 di fasad timur (x 5.9)
+    // berada di BELAKANG kamera S2 sehingga tidak pernah terlihat; kini terbaca di latar S1 dan S2.
+    signBoard.position.set(-5.9, D0 + 4.6, 72); signBoard.rotation.y = Math.PI / 2;
     R.add(signBoard);
 
     // water: its own mesh so the ripples can drift
@@ -462,8 +464,10 @@ export class World {
     W.wShade.value.set(...wc.shade); W.wTime.value = t;
     // ---- foreground framing objects: inside their frames AND their own shot (so a crossfade layer never shows them) ----
     for (const g of this.fgs) g.o.visible = f >= g.a && f < g.b && g.a < s.b && g.b > s.a;
-    // ---- bridge ----
-    this.poseBridge(b, t, tau, id);
+    // ---- bridge ---- (v2: dilewati untuk shot CP 1-3 — jembatan di z ±30 berada di BELAKANG kamera CP
+    // (z 60-77, menghadap +z) sehingga tidak pernah terlihat; poseBridge hanya membuang CPU per frame.
+    // Shot bridge asli skill (id > 3) tetap di-pose seperti semula.)
+    if (id > 3) this.poseBridge(b, t, tau, id);
     this.sign.visible = id >= 14;
     for (const sm of this.smoke) {
       const u = (t * 0.11 + sm.k) % 1, sz = 3 + u * 9;

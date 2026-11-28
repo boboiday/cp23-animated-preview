@@ -15,6 +15,10 @@ on:
         description: "Comma-separated frame numbers (0-based)"
         required: true
         default: "0,84,168,252,336,420,503"
+      props:
+        description: "JSON inputProps (e.g. {\"post\":{\"bloom\":false}} to A/B a post effect)"
+        required: false
+        default: "{}"
 
 jobs:
   stills:
@@ -43,7 +47,7 @@ jobs:
           for f in "${FRAMES[@]}"; do
             f="$(echo "$f" | tr -d ' ')"
             echo "=== still frame $f ==="
-            npx remotion still src/index.ts "${{ inputs.composition }}" "stills/frame-${f}.jpg" --frame="$f" --image-format=jpeg --jpeg-quality=88 --overwrite
+            npx remotion still src/index.ts "${{ inputs.composition }}" "stills/frame-${f}.jpg" --frame="$f" --image-format=jpeg --jpeg-quality=88 --overwrite --props='${{ inputs.props }}'
           done
           ls -la stills/
 

@@ -1,12 +1,13 @@
-// CP23 preview — Cerita Pekerja EP23 "Mengganti Barang Perusahaan" (preview 21 detik, 630 frame @30fps)
+// CP23 preview — Cerita Pekerja EP23 "Mengganti Barang Perusahaan" (preview 21 detik, 504 frame @24fps)
 // Diadaptasi dari templates/bridge/story.ts (mromidev/claude-animated-shorts, MIT).
 // Yang DIPAKAI dari skill: grammar kamera (glide/push-in/cut), DOF per shot, struktur SHOTS/CAMS/DOF.
 // Yang DIGANTI: cerita jembatan (fisika march/deck runtuh) -> 3 shot EP23; dunia jembatan -> jalan + minimarket.
 // Fisika jembatan (front/marchPhase/deckY/dll) dipertahankan sebagai STUB hanya supaya import cast.ts/world.ts
-// tetap resolve — tidak dipakai oleh staging CP23. TOTAL 630 frame = 21 detik (bukan 55-70 detik penuh).
+// tetap resolve — tidak dipakai oleh staging CP23. TOTAL 504 frame = 21 detik @24fps (bukan 55-70 detik penuh).
+// v2 (2026-11-28): 30fps -> 24fps (standar CP, hemat ~20% frame); durasi detik per shot tetap 7 dtk.
 // Gaya: karakter 2D datar di dunia 3D ala skill ini (BUKAN chibi CP — itu gaya berbeda).
-export const FPS = 30;
-export const TOTAL = 630;
+export const FPS = 24;
+export const TOTAL = 504;
 export const D0 = 6.0; // ground level jalan utama (sama seperti world bridge)
 export const HALF = 27;
 export const FILES = [-1.65, -0.55, 0.55, 1.65];
@@ -39,11 +40,11 @@ export type Crowd = "march" | "fall" | "water" | "bank" | "tourists" | "none";
 export type ShotDef = { id: number; a: number; b: number; light: Light; crowd: Crowd; tau: (t: number) => number; towns?: boolean };
 export const SHOTS: ShotDef[] = [
   // S1 hook: Gilang di jalan, menatap slip gaji (nervous -> shock). Narasi: "Gilang menatap slip gajinya..."
-  { id: 1, a: 0, b: 210, light: "day", crowd: "none", tau: (t) => t },
+  { id: 1, a: 0, b: 168, light: "day", crowd: "none", tau: (t) => t },
   // S2 konflik: meja kasir minimarket, Bu Ratna stern, Gilang nervous. Narasi: "Akhir shift, kasnya selisih..."
-  { id: 2, a: 210, b: 420, light: "day", crowd: "none", tau: (t) => t },
+  { id: 2, a: 168, b: 336, light: "day", crowd: "none", tau: (t) => t },
   // S3 pasal: Gilang mengangkat salinan pasal, determined. Narasi: "Peraturan Pemerintah Nomor 36 Tahun 2021, Pasal 65."
-  { id: 3, a: 420, b: 630, light: "day", crowd: "none", tau: (t) => t },
+  { id: 3, a: 336, b: 504, light: "day", crowd: "none", tau: (t) => t },
 ];
 /** tanpa crossfade (hard cut antar shot, seperti mayoritas pergantian shot di bridge) */
 export const XFADE: Record<number, number> = {};
@@ -85,7 +86,7 @@ const run = (keys: Key[], f: number) => {
 };
 const T = (f: number) => f / FPS;
 /** push-in factor since f0: the subject grows ~rate per frame; `punch` raises it (with 8 f soft edges) for the first n frames */
-const pushK = (f: number, f0: number, rate: number, punch = 0, n = 35) => {
+const pushK = (f: number, f0: number, rate: number, punch = 0, n = 24) => {
   const x = Math.max(0, f - f0);
   let s = rate * x;
   if (punch > rate) for (let i = 0; i < Math.min(x, n); i++) s += (punch - rate) * Math.max(0, Math.min(1, (i + 0.5) / 8, (n - i - 0.5) / 8));
@@ -105,25 +106,26 @@ export const ANCHOR: V3 = [-2.7, D0 + 0.62, -37];
 export const snapEnd = (_snap: number): V3 => [ANCHOR[0], ANCHOR[1], ANCHOR[2]];
 
 // ---- framings (f -> camera); jalan utama kota: x -6..6, z 46..150, ground y = D0 ----
-const S1a = (f: number) => dolly([1.6, D0 + 1.7, 60.5], [0, D0 + 1.55, 66], pushK(f, 0, 0.0022), { fov: 40 });
-const S1b = (f: number) => dolly([0.9, D0 + 1.6, 62.5], [0, D0 + 1.6, 66], pushK(f, 105, 0.002, 0.005, 30), { fov: 36 });
-const S2a = (f: number) => dolly([5.5, D0 + 2.2, 71], [0, D0 + 1.3, 77], pushK(f, 210, 0.002), { fov: 42 });
-const S2b = (f: number) => dolly([4.2, D0 + 1.9, 73], [0, D0 + 1.4, 77], pushK(f, 315, 0.002), { fov: 38 });
-const S3a = (f: number) => dolly([1.4, D0 + 1.5, 61.5], [0, D0 + 1.7, 66], pushK(f, 420, 0.0025), { fov: 38 });
-const S3b = (f: number) => dolly([0.7, D0 + 1.65, 63], [0, D0 + 1.75, 66], pushK(f, 525, 0.002, 0.005, 30), { fov: 34 });
+const S1a = (f: number) => dolly([1.6, D0 + 1.7, 60.5], [0, D0 + 1.55, 66], pushK(f, 0, 0.00275), { fov: 40 });
+const S1b = (f: number) => dolly([0.9, D0 + 1.6, 62.5], [0, D0 + 1.6, 66], pushK(f, 84, 0.0025, 0.00625, 24), { fov: 36 });
+// v2: kamera S2 ditarik mundur/kiri + FOV dilebar supaya wajah Ratna penuh sejak awal shot (v1 terpotong tepi kanan)
+const S2a = (f: number) => dolly([4.7, D0 + 2.05, 69.8], [0.35, D0 + 1.35, 76.5], pushK(f, 168, 0.0025), { fov: 46 });
+const S2b = (f: number) => dolly([3.8, D0 + 1.85, 71.8], [0.35, D0 + 1.4, 76.5], pushK(f, 252, 0.0025), { fov: 42 });
+const S3a = (f: number) => dolly([1.4, D0 + 1.5, 61.5], [0, D0 + 1.7, 66], pushK(f, 336, 0.003125), { fov: 38 });
+const S3b = (f: number) => dolly([0.7, D0 + 1.65, 63], [0, D0 + 1.75, 66], pushK(f, 420, 0.0025, 0.00625, 24), { fov: 34 });
 
 const CAMS: Record<number, Key[]> = {
   1: [
     { f: 0, s: S1a },
-    { f: 105, dur: 30, s: S1b }, // lebih dekat saat ekspresi berubah nervous -> shock
+    { f: 84, dur: 24, s: S1b }, // lebih dekat saat ekspresi berubah nervous -> shock
   ],
   2: [
-    { f: 210, s: S2a },
-    { f: 315, dur: 30, s: S2b },
+    { f: 168, s: S2a },
+    { f: 252, dur: 24, s: S2b },
   ],
   3: [
-    { f: 420, s: S3a },
-    { f: 525, dur: 30, s: S3b }, // punch saat salinan pasal diangkat
+    { f: 336, s: S3a },
+    { f: 420, dur: 24, s: S3b }, // punch saat salinan pasal diangkat
   ],
 };
 
@@ -156,8 +158,8 @@ export const keyEnd = (id: number, f: number) => {
 export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
 export const DOF: Dof[] = [
   { f: 0, cInf: 12, focus: () => [0, D0 + 1.55, 66] }, // S1: Gilang tajam, jalan blur
-  { f: 210, cInf: 10, focus: () => [0, D0 + 1.3, 77] }, // S2: meja kasir tajam
-  { f: 420, cInf: 12, focus: () => [0, D0 + 1.7, 66] }, // S3: Gilang + pasal tajam
+  { f: 168, cInf: 10, focus: () => [0, D0 + 1.3, 77] }, // S2: meja kasir tajam
+  { f: 336, cInf: 12, focus: () => [0, D0 + 1.7, 66] }, // S3: Gilang + pasal tajam
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;

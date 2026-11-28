@@ -48,6 +48,28 @@ const useKit = () => {
   return kit;
 };
 
+/** TEMP DIAGNOSIS (2026-11-28): probe apakah advance R3F benar-benar menggambar di `remotion still`.
+ *  HAPUS setelah diagnosis selesai. Log tampil di GHA logs (browser console diteruskan Remotion). */
+const DebugProbe: React.FC = () => {
+  const gl = useThree((s) => s.gl);
+  const size = useThree((s) => s.size);
+  const [handle] = useState(() => delayRender("cp23 debug"));
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    try {
+      const info = gl.info;
+      const canvases = document.querySelectorAll("canvas").length;
+      console.log(`[debug] canvases=${canvases} buffer=${gl.domElement.width}x${gl.domElement.height} size=${size.width}x${size.height} calls=${info.render.calls} tris=${info.render.triangles} programs=${(info as unknown as { programs?: unknown[] }).programs?.length ?? -1}`);
+    } catch (e) {
+      console.log(`[debug] probe error: ${String(e)}`);
+    }
+    continueRender(handle);
+  }, [gl, size, handle]);
+  return null;
+};
+
 /** Warm-up: frame pertama di page baru tertangkap blank di `remotion still` (dan video
  *  v1 frame 0 kosong) padahal teks DOM-nya render dan satu advance R3F jalan (~2 dtk
  *  kerja GL per still). Penyebabnya di sisi capture: still men-screenshot permukaan
@@ -120,6 +142,7 @@ const Inner: React.FC<{ id: number; kit: Kit }> = ({ id, kit }) => {
     <>
       <primitive object={world.root} dispose={null} />
       <WarmUp />
+      <DebugProbe />
       {post}
     </>
   );

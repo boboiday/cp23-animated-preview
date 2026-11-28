@@ -7,6 +7,10 @@ on:
         description: "Composition id to render"
         required: true
         default: "Sample10s"
+      frames:
+        description: "Optional frame range for a partial render, e.g. 0-12 (empty = full video)"
+        required: false
+        default: ""
   push:
     branches: [main]
     paths:
@@ -38,7 +42,12 @@ jobs:
         run: npx remotion browser ensure
 
       - name: Render
-        run: npx remotion render src/index.ts "${{ inputs.composition || 'Sample10s' }}" out.mp4 --overwrite --concurrency=4
+        run: |
+          if [ -n "${{ inputs.frames }}" ]; then
+            npx remotion render src/index.ts "${{ inputs.composition || 'Sample10s' }}" out.mp4 --overwrite --concurrency=4 --frames="${{ inputs.frames }}"
+          else
+            npx remotion render src/index.ts "${{ inputs.composition || 'Sample10s' }}" out.mp4 --overwrite --concurrency=4
+          fi
 
       - name: Upload video
         uses: actions/upload-artifact@v4

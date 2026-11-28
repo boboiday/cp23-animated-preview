@@ -44,9 +44,9 @@ jobs:
       - name: Render
         run: |
           if [ -n "${{ inputs.frames }}" ]; then
-            npx remotion render src/index.ts "${{ inputs.composition || 'Sample10s' }}" out.mp4 --overwrite --concurrency=4 --frames="${{ inputs.frames }}"
+            npx remotion render src/index.ts "${{ inputs.composition || 'Sample10s' }}" out.mp4 --overwrite --concurrency=2 --frames="${{ inputs.frames }}"
           else
-            npx remotion render src/index.ts "${{ inputs.composition || 'Sample10s' }}" out.mp4 --overwrite --concurrency=4
+            npx remotion render src/index.ts "${{ inputs.composition || 'Sample10s' }}" out.mp4 --overwrite --concurrency=2
           fi
 
       - name: Upload video

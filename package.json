@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts",
-    "render:cp23": "remotion render src/index.ts CP23Preview out.mp4 --overwrite --concurrency=4",
+    "render:cp23": "remotion render src/index.ts CP23Preview out.mp4 --overwrite --concurrency=2",
     "still": "remotion still src/index.ts",
     "typecheck": "tsc --noEmit",
     "sfx": "python3 scripts/audio/decide_sfx.py && python3 scripts/audio/freshco_audio.py"

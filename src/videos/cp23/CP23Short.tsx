@@ -61,10 +61,10 @@ const DebugProbe: React.FC = () => {
     try {
       const info = gl.info;
       const canvases = document.querySelectorAll("canvas").length;
-      // console.warn (bukan log): Remotion hanya meneruskan error/warning console browser ke GHA logs.
-      console.warn(`[debug] canvases=${canvases} buffer=${gl.domElement.width}x${gl.domElement.height} size=${size.width}x${size.height} calls=${info.render.calls} tris=${info.render.triangles} programs=${(info as unknown as { programs?: unknown[] }).programs?.length ?? -1}`);
+      // console.error (bukan log/warn): hanya pesan level error browser yang diteruskan Remotion ke GHA logs.
+      console.error(`[debug] canvases=${canvases} buffer=${gl.domElement.width}x${gl.domElement.height} size=${size.width}x${size.height} calls=${info.render.calls} tris=${info.render.triangles} programs=${(info as unknown as { programs?: unknown[] }).programs?.length ?? -1}`);
     } catch (e) {
-      console.warn(`[debug] probe error: ${String(e)}`);
+      console.error(`[debug] probe error: ${String(e)}`);
     }
     continueRender(handle);
   }, [gl, size, handle]);

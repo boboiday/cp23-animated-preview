@@ -1,0 +1,55 @@
+name: Stills
+
+# Render one JPEG per requested frame (verification before a full render).
+# Usage: Actions -> Stills -> Run workflow -> composition + frames (comma list).
+# Each still re-bundles (~10 s) then renders one frame at full 1080x1920.
+
+on:
+  workflow_dispatch:
+    inputs:
+      composition:
+        description: "Composition id to render stills from"
+        required: true
+        default: "CP23Preview"
+      frames:
+        description: "Comma-separated frame numbers (0-based)"
+        required: true
+        default: "0,84,168,252,336,420,503"
+
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install headless Chrome
+        run: npx remotion browser ensure
+
+      - name: Render stills
+        run: |
+          mkdir -p stills
+          IFS=',' read -ra FRAMES <<< "${{ inputs.frames }}"
+          for f in "${FRAMES[@]}"; do
+            f="$(echo "$f" | tr -d ' ')"
+            echo "=== still frame $f ==="
+            npx remotion still src/index.ts "${{ inputs.composition }}" "stills/frame-${f}.jpg" --frame="$f" --image-format=jpeg --jpeg-quality=88 --overwrite
+          done
+          ls -la stills/
+
+      - name: Upload stills
+        uses: actions/upload-artifact@v4
+        with:
+          name: stills
+          path: stills/
+          retention-days: 7

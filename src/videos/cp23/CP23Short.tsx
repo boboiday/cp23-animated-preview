@@ -48,11 +48,14 @@ const useKit = () => {
   return kit;
 };
 
-/** Warm-up: frame pertama di page baru bisa tertangkap blank (video v1 frame 0 kosong,
- *  dan SEMUA `remotion still` v1 blank padahal teks DOM-nya render — canvas 3D belum
- *  sempat di-present saat screenshot). Advance kedua + delayRender handle yang baru
- *  diteruskan sesudahnya memaksa Remotion menunggu sampai canvas benar-benar tergambar.
- *  Jalan sekali saat mount (~1 frame render ekstra); frame-frame berikut tidak kena. */
+/** Warm-up: frame pertama di page baru tertangkap blank di `remotion still` (dan video
+ *  v1 frame 0 kosong) padahal teks DOM-nya render dan satu advance R3F jalan (~2 dtk
+ *  kerja GL per still). Penyebabnya di sisi capture: still men-screenshot permukaan
+ *  compositor, yang baru diperbarui saat BeginFrame — dan di page baru dengan
+ *  frameloop="never" tidak ada BeginFrame lagi sesudah advance menggambar. Advance
+ *  kedua + tunggu dua animation frame memaksa browser mem-present canvas yang sudah
+ *  tergambar SEBELUM delayRender diteruskan (race dengan timeout 5 dtk supaya tidak
+ *  pernah menggantung render). Jalan sekali saat mount. */
 const WarmUp: React.FC = () => {
   const { advance } = useThree();
   const [handle] = useState(() => delayRender("cp23 warm-up"));
@@ -60,7 +63,18 @@ const WarmUp: React.FC = () => {
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    try { advance(performance.now()); } finally { continueRender(handle); }
+    let cancelled = false;
+    (async () => {
+      try { advance(performance.now()); } catch { /* advance tidak boleh menggagalkan render */ }
+      const raf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+      const timeout = new Promise<void>((r) => setTimeout(r, 5000));
+      await Promise.race([
+        (async () => { await raf(); await raf(); })(),
+        timeout,
+      ]);
+      if (!cancelled) continueRender(handle);
+    })();
+    return () => { cancelled = true; };
   }, [advance, handle]);
   return null;
 };
